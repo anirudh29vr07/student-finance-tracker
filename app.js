@@ -10,6 +10,11 @@ const tableWrap = document.querySelector('#table-wrap');
 const tableHead = document.querySelector('#transactions-table thead');
 const tableBody = document.querySelector('#transactions-table tbody');
 const rowCount = document.querySelector('#row-count');
+const CATEGORY_STORAGE_KEY = 'student-finance-tracker.merchant-categories';
+let merchantCategoryOverrides = loadMerchantCategoryOverrides();
+let currentTransactions = [];
+let currentFields = [];
+let categoryField = 'Category';
 
 function setStatus(state, title, message, icon) {
   statusCard.className = `status-card status-${state}`;
@@ -24,6 +29,8 @@ function clearResults() {
   tableBody.replaceChildren();
   tableWrap.hidden = true;
   rowCount.hidden = true;
+  currentTransactions = [];
+  currentFields = [];
 }
 
 function isCsvFile(file) {
@@ -70,9 +77,15 @@ function displayCleanedRows(rows) {
     return;
   }
 
-  const cleanedFields = Object.keys(cleaned.transactions[0]);
-  renderTable(cleanedFields, cleaned.transactions);
-  const count = cleaned.transactions.length;
+  currentFields = Object.keys(cleaned.transactions[0]);
+  categoryField = currentFields.find((field) => field.toLowerCase() === 'category') || 'Category';
+  if (!currentFields.includes(categoryField)) currentFields.push(categoryField);
+  currentTransactions = cleaned.transactions.map((row) => ({
+    ...row,
+    [categoryField]: StudentFinanceCategories.categorizeTransaction(row, merchantCategoryOverrides)
+  }));
+  renderTable(currentFields, currentTransactions);
+  const count = currentTransactions.length;
   rowCount.textContent = `${count} ${count === 1 ? 'row' : 'rows'}`;
   rowCount.hidden = false;
   setStatus('success', 'Import complete', `${formatCleaningCounts(cleaned)}. Your CSV is ready to view below.`, '✓');
@@ -114,7 +127,22 @@ function renderTable(fields, rows) {
     const tableRow = document.createElement('tr');
     fields.forEach((field) => {
       const cell = document.createElement('td');
-      cell.textContent = row[field] ?? '';
+      if (field === categoryField) {
+        const select = document.createElement('select');
+        select.className = 'category-select';
+        select.dataset.rowIndex = String(rows.indexOf(row));
+        select.setAttribute('aria-label', `Category for ${StudentFinanceCategories.getDescription(row) || `transaction ${rows.indexOf(row) + 1}`}`);
+        StudentFinanceCategories.CATEGORY_NAMES.forEach((category) => {
+          const option = document.createElement('option');
+          option.value = category;
+          option.textContent = category;
+          option.selected = row[field] === category;
+          select.append(option);
+        });
+        cell.append(select);
+      } else {
+        cell.textContent = row[field] ?? '';
+      }
       tableRow.append(cell);
     });
     fragment.append(tableRow);
@@ -123,12 +151,54 @@ function renderTable(fields, rows) {
   tableWrap.hidden = false;
 }
 
+function loadMerchantCategoryOverrides() {
+  try {
+    const stored = localStorage.getItem(CATEGORY_STORAGE_KEY);
+    const parsed = stored ? JSON.parse(stored) : {};
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([, category]) => (
+      StudentFinanceCategories.CATEGORY_NAMES.includes(category)
+    )));
+  } catch {
+    return {};
+  }
+}
+
+function saveMerchantCategoryOverrides() {
+  try {
+    localStorage.setItem(CATEGORY_STORAGE_KEY, JSON.stringify(merchantCategoryOverrides));
+  } catch {
+    // Keep the current page usable when browser storage is unavailable.
+  }
+}
+
+function applyCategoryChange(event) {
+  const select = event.target.closest('select[data-row-index]');
+  if (!select) return;
+
+  const transaction = currentTransactions[Number(select.dataset.rowIndex)];
+  if (!transaction) return;
+  const merchantKey = StudentFinanceCategories.getMerchantKey(transaction);
+  if (merchantKey) {
+    merchantCategoryOverrides[merchantKey] = select.value;
+    saveMerchantCategoryOverrides();
+  }
+
+  currentTransactions.forEach((row) => {
+    if (!merchantKey || StudentFinanceCategories.getMerchantKey(row) === merchantKey) {
+      row[categoryField] = select.value;
+    }
+  });
+  renderTable(currentFields, currentTransactions);
+}
+
 function chooseFile() {
   fileInput.click();
 }
 
 browseButton.addEventListener('click', chooseFile);
 sampleButton.addEventListener('click', trySampleData);
+tableBody.addEventListener('change', applyCategoryChange);
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
   fileInput.value = '';
