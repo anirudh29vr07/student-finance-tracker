@@ -1,6 +1,9 @@
 const fileInput = document.querySelector('#file-input');
 const browseButton = document.querySelector('#browse-button');
 const sampleButton = document.querySelector('#sample-button');
+const clearDataButton = document.querySelector('#clear-data-button');
+const themeToggle = document.querySelector('#theme-toggle');
+const themeToggleLabel = document.querySelector('#theme-toggle-label');
 const dropZone = document.querySelector('#drop-zone');
 const statusCard = document.querySelector('#status');
 const statusIcon = document.querySelector('#status-icon');
@@ -29,13 +32,52 @@ const subscriptionsEmpty = document.querySelector('#subscriptions-empty');
 const subscriptionTotal = document.querySelector('#subscription-total');
 const CATEGORY_STORAGE_KEY = 'student-finance-tracker.merchant-categories';
 const BUDGET_STORAGE_KEY = 'student-finance-tracker.category-budgets';
+const THEME_STORAGE_KEY = 'student-finance-tracker.theme';
 let merchantCategoryOverrides = loadMerchantCategoryOverrides();
 let categoryBudgets = loadCategoryBudgets();
+let currentTheme = loadThemePreference();
 let currentTransactions = [];
 let currentFields = [];
 let categoryField = 'Category';
 let monthlyChart = null;
 let categoryChart = null;
+
+function getSystemTheme() {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: light)').matches
+    ? 'light'
+    : 'dark';
+}
+
+function loadThemePreference() {
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+    if (savedTheme === 'dark' || savedTheme === 'light') return savedTheme;
+  } catch {
+    // Fall back to the system appearance when browser storage is unavailable.
+  }
+  return getSystemTheme();
+}
+
+function applyTheme(theme, persist = true) {
+  currentTheme = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = currentTheme;
+  document.querySelector('meta[name="theme-color"]').content = currentTheme === 'dark' ? '#09110e' : '#f4f8f5';
+  themeToggle.setAttribute('aria-pressed', String(currentTheme === 'light'));
+  themeToggle.setAttribute('aria-label', `Switch to ${currentTheme === 'dark' ? 'light' : 'dark'} theme`);
+  themeToggleLabel.textContent = `${currentTheme === 'dark' ? 'Light' : 'Dark'} theme`;
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, currentTheme);
+    } catch {
+      // Keep the selected theme for this page when storage is unavailable.
+    }
+  }
+  if (currentTransactions.length > 0) updateDashboard();
+}
+
+function getThemeColor(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
 
 function setStatus(state, title, message, icon) {
   statusCard.className = `status-card status-${state}`;
@@ -262,6 +304,24 @@ function saveCategoryBudgets() {
   }
 }
 
+function clearAllData() {
+  const confirmed = window.confirm('Clear saved category corrections, budgets, and the transactions currently shown? This cannot be undone.');
+  if (!confirmed) return;
+
+  merchantCategoryOverrides = {};
+  categoryBudgets = {};
+  try {
+    localStorage.removeItem(CATEGORY_STORAGE_KEY);
+    localStorage.removeItem(BUDGET_STORAGE_KEY);
+    localStorage.removeItem(THEME_STORAGE_KEY);
+  } catch {
+    // The visible session can still be cleared when browser storage is blocked.
+  }
+  applyTheme(getSystemTheme(), false);
+  clearResults();
+  setStatus('empty', 'Your data is cleared', 'Saved category corrections, budgets, and the current transaction view were removed.', '✓');
+}
+
 function renderBudgets(stats) {
   const selectedMonth = monthFilter.value || 'all';
   const monthCount = selectedMonth === 'all'
@@ -363,7 +423,7 @@ function renderMonthlyChart(months) {
       datasets: [{
         label: 'Spending',
         data: months.map((item) => item.total),
-        backgroundColor: '#4f9b73',
+        backgroundColor: getThemeColor('--chart-accent'),
         borderRadius: 6,
         maxBarThickness: 42
       }]
@@ -371,10 +431,11 @@ function renderMonthlyChart(months) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
+      animation: { duration: 420 },
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: getThemeColor('--chart-tooltip'), titleColor: getThemeColor('--ink'), bodyColor: getThemeColor('--ink'), borderColor: getThemeColor('--line'), borderWidth: 1, padding: 11, cornerRadius: 10 } },
       scales: {
-        x: { grid: { display: false } },
-        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#edf1ed' } }
+        x: { grid: { display: false }, ticks: { color: getThemeColor('--muted') } },
+        y: { beginAtZero: true, ticks: { precision: 0, color: getThemeColor('--muted') }, grid: { color: getThemeColor('--chart-grid') } }
       }
     }
   });
@@ -390,18 +451,24 @@ function renderCategoryChart(categories) {
     return;
   }
 
-  const colors = ['#237653', '#63a77e', '#8bbd9d', '#b4d3be', '#edb95e', '#e18a68', '#8781bd', '#6c9ebf', '#a1a9a3'];
+  const colors = currentTheme === 'dark'
+    ? ['#63e0a4', '#3fba83', '#91d7a9', '#c1e08b', '#f1c75b', '#f29972', '#b49bef', '#76b9d4', '#84948c']
+    : ['#147a54', '#35a875', '#65bb8d', '#a5c982', '#d6a333', '#d8795c', '#8273bd', '#549ab5', '#8b9b92'];
   categoryChart = new Chart(categoryChartCanvas, {
     type: 'doughnut',
     data: {
       labels: categories.map((item) => item.category),
-      datasets: [{ data: categories.map((item) => item.total), backgroundColor: colors, borderColor: '#fff', borderWidth: 3 }]
+      datasets: [{ data: categories.map((item) => item.total), backgroundColor: colors, borderColor: getThemeColor('--surface'), borderWidth: 3 }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       cutout: '66%',
-      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } } }
+      animation: { duration: 420 },
+      plugins: {
+        legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16, color: getThemeColor('--muted'), font: { family: getComputedStyle(document.body).fontFamily, size: 11 } } },
+        tooltip: { backgroundColor: getThemeColor('--chart-tooltip'), titleColor: getThemeColor('--ink'), bodyColor: getThemeColor('--ink'), borderColor: getThemeColor('--line'), borderWidth: 1, padding: 11, cornerRadius: 10 }
+      }
     }
   });
 }
@@ -480,6 +547,8 @@ function chooseFile() {
 
 browseButton.addEventListener('click', chooseFile);
 sampleButton.addEventListener('click', trySampleData);
+clearDataButton.addEventListener('click', clearAllData);
+themeToggle.addEventListener('click', () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark'));
 tableBody.addEventListener('change', applyCategoryChange);
 budgetList.addEventListener('change', saveBudgetChange);
 monthFilter.addEventListener('change', updateDashboard);
@@ -510,5 +579,6 @@ dropZone.addEventListener('drop', (event) => {
   if (event.dataTransfer.files.length > 0) handleFile(event.dataTransfer.files[0]);
 });
 
+applyTheme(currentTheme, false);
 populateMonthFilter();
 updateDashboard();
