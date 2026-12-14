@@ -11,6 +11,7 @@
   <script src="cleaning.js" defer></script>
   <script src="categories.js" defer></script>
   <script src="stats.js" defer></script>
+  <script src="subscriptions.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -79,6 +80,20 @@
         </div>
 
         <div class="dashboard-grid">
+          <article class="dashboard-card budgets-card">
+            <div class="dashboard-card-heading">
+              <h3>Category budgets</h3>
+              <span id="budget-period-label">Monthly limits</span>
+            </div>
+            <p id="budgets-empty" class="chart-empty" hidden>Set a monthly limit to track a category budget.</p>
+            <div id="budget-list" class="budget-list"></div>
+          </article>
+          <article class="dashboard-card subscriptions-card">
+            <div class="dashboard-card-heading"><h3>Subscriptions</h3></div>
+            <div class="subscription-total"><strong id="subscription-total">0.00</strong><span>estimated per month</span></div>
+            <ul id="subscription-list" class="subscription-list"></ul>
+            <p id="subscriptions-empty" class="chart-empty" hidden>No recurring payments detected yet.</p>
+          </article>
           <article class="dashboard-card monthly-chart-card">
             <div class="dashboard-card-heading">
               <h3>Spending per month</h3>

@@ -21,8 +21,16 @@ const monthlyChartEmpty = document.querySelector('#monthly-chart-empty');
 const categoryChartEmpty = document.querySelector('#category-chart-empty');
 const topExpensesList = document.querySelector('#top-expenses');
 const expensesEmpty = document.querySelector('#expenses-empty');
+const budgetList = document.querySelector('#budget-list');
+const budgetsEmpty = document.querySelector('#budgets-empty');
+const budgetPeriodLabel = document.querySelector('#budget-period-label');
+const subscriptionList = document.querySelector('#subscription-list');
+const subscriptionsEmpty = document.querySelector('#subscriptions-empty');
+const subscriptionTotal = document.querySelector('#subscription-total');
 const CATEGORY_STORAGE_KEY = 'student-finance-tracker.merchant-categories';
+const BUDGET_STORAGE_KEY = 'student-finance-tracker.category-budgets';
 let merchantCategoryOverrides = loadMerchantCategoryOverrides();
+let categoryBudgets = loadCategoryBudgets();
 let currentTransactions = [];
 let currentFields = [];
 let categoryField = 'Category';
@@ -116,10 +124,14 @@ function trySampleData() {
     { Date: '2026-01-05', Description: 'Campus cafe', Category: 'Food', Amount: '-6.50' },
     { Date: '5 Jan 2026', Description: 'Notebook', Category: 'Study supplies', Amount: '-4.25' },
     { Date: '2026-01-10', Description: 'Bus pass', Category: 'Transport', Amount: '-8.00' },
+    { Date: '2026-01-20', Description: 'Netflix', Category: 'Subscriptions', Amount: '-9.99' },
+    { Date: '2026-01-20', Description: 'Spotify', Category: 'Subscriptions', Amount: '-4.99' },
     { Date: '2026-01-15', Description: 'Scholarship', Category: 'Income', Amount: '100.00' },
     { Date: '2026-02-03', Description: 'Blinkit', Category: 'Groceries', Amount: '-10.00' },
     { Date: '2026-02-04', Description: 'Zomato', Category: 'Food', Amount: '-15.00' },
     { Date: '2026-02-05', Description: 'Cinema', Category: 'Entertainment', Amount: '-20.00' },
+    { Date: '2026-02-20', Description: 'Netflix', Category: 'Subscriptions', Amount: '-9.99' },
+    { Date: '2026-02-20', Description: 'Spotify', Category: 'Subscriptions', Amount: '-4.99' },
     { Date: '2026-02-10', Description: 'Stipend', Category: 'Income', Amount: '50.00' },
     { Date: '2026-02-12', Description: 'Missing amount example', Category: 'Other', Amount: '' }
   ]);
@@ -198,6 +210,7 @@ function updateDashboard() {
     dashboardEmpty.hidden = false;
     dashboardContent.hidden = true;
     destroyDashboardCharts();
+    renderSubscriptions();
     return;
   }
 
@@ -207,6 +220,7 @@ function updateDashboard() {
     dashboardEmpty.textContent = 'No dated transactions are available for this month.';
     dashboardContent.hidden = true;
     destroyDashboardCharts();
+    renderSubscriptions();
     return;
   }
 
@@ -224,6 +238,112 @@ function updateDashboard() {
   renderMonthlyChart(stats.spendingByMonth);
   renderCategoryChart(stats.spendingByCategory);
   renderTopExpenses(stats.topExpenses);
+  renderBudgets(stats);
+  renderSubscriptions();
+}
+
+function loadCategoryBudgets() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(BUDGET_STORAGE_KEY) || '{}');
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([category, limit]) => (
+      StudentFinanceCategories.CATEGORY_NAMES.includes(category) && Number.isFinite(Number(limit)) && Number(limit) > 0
+    )).map(([category, limit]) => [category, Number(limit)]));
+  } catch {
+    return {};
+  }
+}
+
+function saveCategoryBudgets() {
+  try {
+    localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(categoryBudgets));
+  } catch {
+    // Keep budget editing usable when browser storage is unavailable.
+  }
+}
+
+function renderBudgets(stats) {
+  const selectedMonth = monthFilter.value || 'all';
+  const monthCount = selectedMonth === 'all'
+    ? Math.max(StudentFinanceStats.getAvailableMonths(currentTransactions).length, 1)
+    : 1;
+  budgetPeriodLabel.textContent = selectedMonth === 'all'
+    ? `Monthly limits · ${monthCount} ${monthCount === 1 ? 'month' : 'months'}`
+    : formatMonth(selectedMonth);
+  const spentByCategory = new Map(stats.spendingByCategory.map((item) => [item.category, item.total]));
+  const configuredCategories = StudentFinanceCategories.CATEGORY_NAMES.filter((category) => categoryBudgets[category]);
+  budgetsEmpty.hidden = configuredCategories.length > 0;
+  budgetList.replaceChildren();
+
+  StudentFinanceCategories.CATEGORY_NAMES.forEach((category) => {
+    const row = document.createElement('div');
+    row.className = 'budget-row';
+    const heading = document.createElement('div');
+    heading.className = 'budget-row-heading';
+    const name = document.createElement('strong');
+    name.textContent = category;
+    const input = document.createElement('input');
+    input.className = 'budget-input';
+    input.type = 'number';
+    input.min = '0.01';
+    input.step = '0.01';
+    input.inputMode = 'decimal';
+    input.placeholder = 'Set monthly limit';
+    input.value = categoryBudgets[category] ? String(categoryBudgets[category]) : '';
+    input.setAttribute('aria-label', `Monthly budget for ${category}`);
+    input.dataset.budgetCategory = category;
+    heading.append(name, input);
+    row.append(heading);
+
+    const limit = categoryBudgets[category];
+    if (limit) {
+      const spent = spentByCategory.get(category) || 0;
+      const periodLimit = limit * monthCount;
+      const ratio = spent / periodLimit;
+      const progress = document.createElement('progress');
+      progress.className = `budget-progress ${ratio > 1 ? 'is-over' : ratio >= 0.8 ? 'is-near' : 'is-under'}`;
+      progress.max = 1;
+      progress.value = Math.min(ratio, 1);
+      progress.setAttribute('aria-label', `${category}: ${formatAmount(spent)} spent of ${formatAmount(periodLimit)}`);
+      const amountLabel = document.createElement('span');
+      amountLabel.className = 'budget-amount-label';
+      amountLabel.textContent = ratio > 1
+        ? `${formatAmount(spent - periodLimit)} over`
+        : `${formatAmount(periodLimit - spent)} left`;
+      row.append(progress, amountLabel);
+    }
+    budgetList.append(row);
+  });
+}
+
+function saveBudgetChange(event) {
+  const input = event.target.closest('input[data-budget-category]');
+  if (!input) return;
+  const category = input.dataset.budgetCategory;
+  const limit = Number(input.value);
+  if (input.value.trim() && Number.isFinite(limit) && limit > 0) {
+    categoryBudgets[category] = limit;
+  } else {
+    delete categoryBudgets[category];
+  }
+  saveCategoryBudgets();
+  updateDashboard();
+}
+
+function renderSubscriptions() {
+  const subscriptions = StudentFinanceSubscriptions.detectSubscriptions(currentTransactions);
+  subscriptionList.replaceChildren();
+  subscriptionTotal.textContent = formatAmount(StudentFinanceSubscriptions.getMonthlySubscriptionCost(subscriptions));
+  subscriptionsEmpty.hidden = subscriptions.length > 0;
+  subscriptions.forEach((subscription) => {
+    const item = document.createElement('li');
+    const merchant = document.createElement('strong');
+    const cost = document.createElement('span');
+    merchant.textContent = subscription.merchant;
+    cost.textContent = `${formatAmount(subscription.monthlyCost)} / month`;
+    item.append(merchant, cost);
+    subscriptionList.append(item);
+  });
 }
 
 function renderMonthlyChart(months) {
@@ -361,6 +481,7 @@ function chooseFile() {
 browseButton.addEventListener('click', chooseFile);
 sampleButton.addEventListener('click', trySampleData);
 tableBody.addEventListener('change', applyCategoryChange);
+budgetList.addEventListener('change', saveBudgetChange);
 monthFilter.addEventListener('change', updateDashboard);
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) handleFile(fileInput.files[0]);

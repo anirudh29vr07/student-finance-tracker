@@ -43,17 +43,21 @@ test('sample dashboard totals match hand-calculated January and February figures
     { Date: '2026-01-05', Description: 'Campus cafe', Category: 'Food', Amount: -6.5 },
     { Date: '2026-01-05', Description: 'Notebook', Category: 'Shopping', Amount: -4.25 },
     { Date: '2026-01-10', Description: 'Bus pass', Category: 'Transport', Amount: -8 },
+    { Date: '2026-01-20', Description: 'Netflix', Category: 'Subscriptions', Amount: -9.99 },
+    { Date: '2026-01-20', Description: 'Spotify', Category: 'Subscriptions', Amount: -4.99 },
     { Date: '2026-01-15', Description: 'Scholarship', Category: 'Income', Amount: 100 },
     { Date: '2026-02-03', Description: 'Blinkit', Category: 'Groceries', Amount: -10 },
     { Date: '2026-02-04', Description: 'Zomato', Category: 'Food', Amount: -15 },
     { Date: '2026-02-05', Description: 'Cinema', Category: 'Entertainment', Amount: -20 },
+    { Date: '2026-02-20', Description: 'Netflix', Category: 'Subscriptions', Amount: -9.99 },
+    { Date: '2026-02-20', Description: 'Spotify', Category: 'Subscriptions', Amount: -4.99 },
     { Date: '2026-02-10', Description: 'Stipend', Category: 'Income', Amount: 50 }
   ];
   const january = calculateDashboardStats(sampleTransactions, '2026-01');
   const february = calculateDashboardStats(sampleTransactions, '2026-02');
 
-  assert.deepEqual([january.totalSpent, january.totalIncome, january.savings], [18.75, 100, 81.25]);
-  assert.deepEqual([february.totalSpent, february.totalIncome, february.savings], [45, 50, 5]);
+  assert.deepEqual([january.totalSpent, january.totalIncome, january.savings], [33.73, 100, 66.27]);
+  assert.deepEqual([february.totalSpent, february.totalIncome, february.savings], [59.98, 50, -9.98]);
 });
 
 test('returns useful empty stats when there is no valid data', () => {

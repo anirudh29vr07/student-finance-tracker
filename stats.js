@@ -29,6 +29,10 @@
     return Number.isFinite(amount) ? amount : null;
   }
 
+  function roundMoney(amount) {
+    return Math.round((amount + Number.EPSILON) * 100) / 100;
+  }
+
   function getAvailableMonths(rows) {
     return [...new Set((Array.isArray(rows) ? rows : []).map(getMonth).filter(Boolean))].sort();
   }
@@ -46,8 +50,8 @@
       if (amount < 0) monthlyTotals.set(month, (monthlyTotals.get(month) || 0) - amount);
     });
 
-    const totalSpent = selectedTransactions.reduce((total, item) => total + (item.amount < 0 ? -item.amount : 0), 0);
-    const totalIncome = selectedTransactions.reduce((total, item) => total + (item.amount > 0 ? item.amount : 0), 0);
+    const totalSpent = roundMoney(selectedTransactions.reduce((total, item) => total + (item.amount < 0 ? -item.amount : 0), 0));
+    const totalIncome = roundMoney(selectedTransactions.reduce((total, item) => total + (item.amount > 0 ? item.amount : 0), 0));
     const categoryTotals = new Map();
     selectedTransactions.forEach(({ row, amount }) => {
       if (amount >= 0) return;
@@ -63,7 +67,7 @@
         date: String(getField(row, 'date') ?? ''),
         description: String(getField(row, 'description') || getField(row, 'merchant') || 'Expense'),
         category: String(getField(row, 'category') || 'Other'),
-        amount: -amount,
+        amount: roundMoney(-amount),
         month
       }));
 
@@ -71,14 +75,14 @@
       selectedMonth,
       totalSpent,
       totalIncome,
-      savings: totalIncome - totalSpent,
+      savings: roundMoney(totalIncome - totalSpent),
       transactionCount: selectedTransactions.length,
       spendingByMonth: [...monthlyTotals.entries()]
         .sort(([first], [second]) => first.localeCompare(second))
-        .map(([month, total]) => ({ month, total })),
+        .map(([month, total]) => ({ month, total: roundMoney(total) })),
       spendingByCategory: [...categoryTotals.entries()]
         .sort(([, first], [, second]) => second - first)
-        .map(([category, total]) => ({ category, total })),
+        .map(([category, total]) => ({ category, total: roundMoney(total) })),
       topExpenses
     };
   }
