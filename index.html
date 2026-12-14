@@ -7,6 +7,7 @@
   <title>Student Finance Tracker</title>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/papaparse.min.js" defer></script>
+  <script src="cleaning.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -36,6 +37,7 @@
         <input id="file-input" class="visually-hidden" type="file" accept=".csv,text/csv" aria-label="Choose a CSV file">
       </div>
       <p class="format-hint">CSV files only. Your data is processed locally in your browser.</p>
+      <button id="sample-button" class="button-secondary" type="button">Try with sample data</button>
     </section>
 
     <section class="results-section" aria-labelledby="results-heading">

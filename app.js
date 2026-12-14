@@ -1,5 +1,6 @@
 const fileInput = document.querySelector('#file-input');
 const browseButton = document.querySelector('#browse-button');
+const sampleButton = document.querySelector('#sample-button');
 const dropZone = document.querySelector('#drop-zone');
 const statusCard = document.querySelector('#status');
 const statusIcon = document.querySelector('#status-icon');
@@ -59,12 +60,39 @@ function handleParseComplete(result) {
     return;
   }
 
-  renderTable(fields, result.data);
-  const count = result.data.length;
+  displayCleanedRows(result.data);
+}
+
+function displayCleanedRows(rows) {
+  const cleaned = StudentFinanceCleaning.cleanRows(rows);
+  if (cleaned.transactions.length === 0) {
+    setStatus('error', 'No valid transactions found', `${formatCleaningCounts(cleaned)}. Check the dates and amount columns in your CSV.`, '!');
+    return;
+  }
+
+  const cleanedFields = Object.keys(cleaned.transactions[0]);
+  renderTable(cleanedFields, cleaned.transactions);
+  const count = cleaned.transactions.length;
   rowCount.textContent = `${count} ${count === 1 ? 'row' : 'rows'}`;
   rowCount.hidden = false;
-  statusCard.hidden = true;
-  setStatus('success', 'Import complete', 'Your CSV is ready to view below.', '✓');
+  setStatus('success', 'Import complete', `${formatCleaningCounts(cleaned)}. Your CSV is ready to view below.`, '✓');
+}
+
+function trySampleData() {
+  clearResults();
+  setStatus('loading', 'Preparing sample data…', 'Example transactions are being cleaned in your browser.', '…');
+  displayCleanedRows([
+    { Date: '05/01/2026', Description: 'Campus cafe', Category: 'Food', Amount: '-6.50' },
+    { Date: '2026-01-05', Description: 'Campus cafe', Category: 'Food', Amount: '-6.50' },
+    { Date: '5 Jan 2026', Description: 'Notebook', Category: 'Study supplies', Amount: '-4.25' },
+    { Date: '05/01/2026', Description: 'Missing amount example', Category: 'Other', Amount: '' }
+  ]);
+}
+
+function formatCleaningCounts(cleaned) {
+  const duplicateLabel = `${cleaned.duplicatesRemoved} duplicate${cleaned.duplicatesRemoved === 1 ? '' : 's'} removed`;
+  const skippedLabel = `${cleaned.rowsSkipped} row${cleaned.rowsSkipped === 1 ? '' : 's'} skipped`;
+  return `${duplicateLabel}, ${skippedLabel}`;
 }
 
 function handleParseError(error) {
@@ -100,6 +128,7 @@ function chooseFile() {
 }
 
 browseButton.addEventListener('click', chooseFile);
+sampleButton.addEventListener('click', trySampleData);
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
   fileInput.value = '';

@@ -45,6 +45,9 @@ h2 { margin-bottom: 0; font-size: 20px; line-height: 1.3; font-weight: 700; }
 .drop-subtitle { margin-bottom: 15px; color: var(--muted); font-size: 12px; }
 .button-primary { min-height: 39px; padding: 0 16px; border: 0; border-radius: 7px; color: #fff; background: var(--green); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s; }
 .button-primary:hover { background: var(--green-dark); }
+.button-secondary { display: block; margin: 12px auto 0; padding: 7px 10px; border: 0; color: var(--green-dark); background: transparent; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.button-secondary:hover { text-decoration: underline; }
+.button-secondary:focus-visible { border-radius: 4px; outline: 3px solid #9ec9af; outline-offset: 2px; }
 .button-primary:focus-visible { outline: 3px solid #9ec9af; outline-offset: 3px; }
 .format-hint { margin: 12px 0 0; color: var(--muted); font-size: 11px; text-align: center; }
 
