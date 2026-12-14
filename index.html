@@ -6,9 +6,11 @@
   <meta name="theme-color" content="#f5f7f4">
   <title>Student Finance Tracker</title>
   <link rel="stylesheet" href="style.css">
+  <script src="vendor/chart.umd.min.js" defer></script>
   <script src="vendor/papaparse.min.js" defer></script>
   <script src="cleaning.js" defer></script>
   <script src="categories.js" defer></script>
+  <script src="stats.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -39,6 +41,64 @@
       </div>
       <p class="format-hint">CSV files only. Your data is processed locally in your browser.</p>
       <button id="sample-button" class="button-secondary" type="button">Try with sample data</button>
+    </section>
+
+    <section class="dashboard-section" aria-labelledby="dashboard-heading">
+      <div class="dashboard-heading-row">
+        <div>
+          <p class="step-label">YOUR OVERVIEW</p>
+          <h2 id="dashboard-heading">Monthly dashboard</h2>
+        </div>
+        <label class="month-filter-label" for="month-filter">Month
+          <select id="month-filter" class="month-filter">
+            <option value="all">All months</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="dashboard-empty" class="dashboard-empty" role="status">
+        Import a CSV or try the sample data to see your spending overview.
+      </div>
+      <div id="dashboard-content" hidden>
+        <div class="summary-grid">
+          <article class="summary-card summary-spent">
+            <p>Total spent</p>
+            <strong id="total-spent">0.00</strong>
+            <span id="spent-period-label">All months</span>
+          </article>
+          <article class="summary-card summary-income">
+            <p>Total income</p>
+            <strong id="total-income">0.00</strong>
+            <span id="income-period-label">All months</span>
+          </article>
+          <article class="summary-card summary-savings">
+            <p>Savings</p>
+            <strong id="total-savings">0.00</strong>
+            <span id="savings-period-label">All months</span>
+          </article>
+        </div>
+
+        <div class="dashboard-grid">
+          <article class="dashboard-card monthly-chart-card">
+            <div class="dashboard-card-heading">
+              <h3>Spending per month</h3>
+              <span>All months</span>
+            </div>
+            <p id="monthly-chart-empty" class="chart-empty" hidden>No spending to chart yet.</p>
+            <div id="monthly-chart-frame" class="chart-frame"><canvas id="monthly-chart" role="img" aria-label="Bar chart of spending per month"></canvas></div>
+          </article>
+          <article class="dashboard-card category-chart-card">
+            <div class="dashboard-card-heading"><h3>Spending by category</h3></div>
+            <div id="category-chart-empty" class="chart-empty" hidden>No spending in this selection.</div>
+            <div id="category-chart-frame" class="chart-frame doughnut-frame"><canvas id="category-chart" role="img" aria-label="Doughnut chart of spending by category"></canvas></div>
+          </article>
+          <article class="dashboard-card expenses-card">
+            <div class="dashboard-card-heading"><h3>Biggest expenses</h3><span>Top 5</span></div>
+            <ol id="top-expenses" class="top-expenses"></ol>
+            <p id="expenses-empty" class="chart-empty" hidden>No expenses in this selection.</p>
+          </article>
+        </div>
+      </div>
     </section>
 
     <section class="results-section" aria-labelledby="results-heading">

@@ -12,6 +12,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -72,6 +73,37 @@ th { color: #59685f; background: #f8faf8; font-size: 10px; font-weight: 700; let
 td { color: #344239; }
 .category-select { max-width: 100%; min-height: 34px; padding: 5px 28px 5px 9px; border: 1px solid #dce5de; border-radius: 7px; color: var(--green-dark); background: #fff; font: inherit; font-size: 12px; cursor: pointer; }
 .category-select:focus-visible { outline: 3px solid #9ec9af; outline-offset: 2px; }
+.dashboard-section { margin-top: 34px; }
+.dashboard-heading-row { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.month-filter-label { display: grid; gap: 6px; color: #65736a; font-size: 11px; font-weight: 700; }
+.month-filter { min-width: 145px; min-height: 38px; padding: 0 30px 0 11px; border: 1px solid #dce5de; border-radius: 8px; color: var(--ink); background: var(--paper); font: inherit; font-size: 12px; }
+.month-filter:focus-visible { outline: 3px solid #9ec9af; outline-offset: 2px; }
+.month-filter:disabled { color: #89948d; background: #f4f6f4; }
+.dashboard-empty { padding: 20px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: var(--paper); font-size: 13px; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.summary-card, .dashboard-card { border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 5px 20px rgb(25 50 35 / 3%); }
+.summary-card { min-width: 0; padding: 17px; }
+.summary-card p { margin: 0 0 10px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.summary-card strong { display: block; overflow-wrap: anywhere; color: var(--ink); font-family: inherit; font-size: clamp(20px, 3vw, 27px); letter-spacing: -.04em; }
+.summary-card span { display: block; margin-top: 6px; color: #89948d; font-size: 10px; }
+.summary-income strong { color: var(--green); }
+.summary-savings strong { color: #6b718d; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.dashboard-card { min-width: 0; padding: 17px; }
+.monthly-chart-card { grid-column: 1 / -1; }
+.dashboard-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dashboard-card-heading h3 { margin: 0; font-size: 13px; font-weight: 700; }
+.dashboard-card-heading span { color: #89948d; font-size: 10px; }
+.chart-frame { position: relative; height: 220px; }
+.doughnut-frame { height: 280px; }
+.chart-empty { display: grid; min-height: 100px; place-items: center; margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+.top-expenses { display: grid; gap: 0; padding: 0; margin: 0; list-style: none; }
+.top-expenses li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-bottom: 1px solid #edf0ed; }
+.top-expenses li:last-child { border-bottom: 0; }
+.top-expenses li > span { display: grid; min-width: 0; gap: 4px; }
+.top-expenses li strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.top-expenses li small { color: var(--muted); font-size: 10px; }
+.top-expenses .expense-amount { flex: 0 0 auto; color: #344239; }
 tbody tr:last-child td { border-bottom: 0; }
 tbody tr:hover { background: #fbfcfb; }
 footer { padding-top: 26px; color: #89948d; font-size: 10px; text-align: center; }
@@ -83,6 +115,18 @@ footer { padding-top: 26px; color: #89948d; font-size: 10px; text-align: center;
   .import-card { padding: 17px; }
   .drop-zone { min-height: 205px; padding: 17px 12px; }
   .results-section { margin-top: 27px; }
+  .dashboard-section { margin-top: 28px; }
+  .dashboard-heading-row { align-items: stretch; flex-direction: column; }
+  .month-filter { width: 100%; min-width: 0; }
+  .summary-grid { grid-template-columns: 1fr; gap: 9px; }
+  .summary-card { padding: 14px; }
+  .summary-card p { margin-bottom: 6px; }
+  .summary-card strong { font-size: 22px; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .monthly-chart-card { grid-column: auto; }
+  .dashboard-card { padding: 14px; }
+  .chart-frame { height: 205px; }
+  .doughnut-frame { height: 260px; }
   th, td { padding: 11px 12px; }
 }
 

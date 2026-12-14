@@ -10,11 +10,24 @@ const tableWrap = document.querySelector('#table-wrap');
 const tableHead = document.querySelector('#transactions-table thead');
 const tableBody = document.querySelector('#transactions-table tbody');
 const rowCount = document.querySelector('#row-count');
+const monthFilter = document.querySelector('#month-filter');
+const dashboardEmpty = document.querySelector('#dashboard-empty');
+const dashboardContent = document.querySelector('#dashboard-content');
+const monthlyChartCanvas = document.querySelector('#monthly-chart');
+const categoryChartCanvas = document.querySelector('#category-chart');
+const monthlyChartFrame = document.querySelector('#monthly-chart-frame');
+const categoryChartFrame = document.querySelector('#category-chart-frame');
+const monthlyChartEmpty = document.querySelector('#monthly-chart-empty');
+const categoryChartEmpty = document.querySelector('#category-chart-empty');
+const topExpensesList = document.querySelector('#top-expenses');
+const expensesEmpty = document.querySelector('#expenses-empty');
 const CATEGORY_STORAGE_KEY = 'student-finance-tracker.merchant-categories';
 let merchantCategoryOverrides = loadMerchantCategoryOverrides();
 let currentTransactions = [];
 let currentFields = [];
 let categoryField = 'Category';
+let monthlyChart = null;
+let categoryChart = null;
 
 function setStatus(state, title, message, icon) {
   statusCard.className = `status-card status-${state}`;
@@ -31,6 +44,8 @@ function clearResults() {
   rowCount.hidden = true;
   currentTransactions = [];
   currentFields = [];
+  populateMonthFilter();
+  updateDashboard();
 }
 
 function isCsvFile(file) {
@@ -84,6 +99,8 @@ function displayCleanedRows(rows) {
     ...row,
     [categoryField]: StudentFinanceCategories.categorizeTransaction(row, merchantCategoryOverrides)
   }));
+  populateMonthFilter();
+  updateDashboard();
   renderTable(currentFields, currentTransactions);
   const count = currentTransactions.length;
   rowCount.textContent = `${count} ${count === 1 ? 'row' : 'rows'}`;
@@ -98,7 +115,13 @@ function trySampleData() {
     { Date: '05/01/2026', Description: 'Campus cafe', Category: 'Food', Amount: '-6.50' },
     { Date: '2026-01-05', Description: 'Campus cafe', Category: 'Food', Amount: '-6.50' },
     { Date: '5 Jan 2026', Description: 'Notebook', Category: 'Study supplies', Amount: '-4.25' },
-    { Date: '05/01/2026', Description: 'Missing amount example', Category: 'Other', Amount: '' }
+    { Date: '2026-01-10', Description: 'Bus pass', Category: 'Transport', Amount: '-8.00' },
+    { Date: '2026-01-15', Description: 'Scholarship', Category: 'Income', Amount: '100.00' },
+    { Date: '2026-02-03', Description: 'Blinkit', Category: 'Groceries', Amount: '-10.00' },
+    { Date: '2026-02-04', Description: 'Zomato', Category: 'Food', Amount: '-15.00' },
+    { Date: '2026-02-05', Description: 'Cinema', Category: 'Entertainment', Amount: '-20.00' },
+    { Date: '2026-02-10', Description: 'Stipend', Category: 'Income', Amount: '50.00' },
+    { Date: '2026-02-12', Description: 'Missing amount example', Category: 'Other', Amount: '' }
   ]);
 }
 
@@ -123,15 +146,15 @@ function renderTable(fields, rows) {
   tableHead.replaceChildren(headerRow);
 
   const fragment = document.createDocumentFragment();
-  rows.forEach((row) => {
+  rows.forEach((row, rowIndex) => {
     const tableRow = document.createElement('tr');
     fields.forEach((field) => {
       const cell = document.createElement('td');
       if (field === categoryField) {
         const select = document.createElement('select');
         select.className = 'category-select';
-        select.dataset.rowIndex = String(rows.indexOf(row));
-        select.setAttribute('aria-label', `Category for ${StudentFinanceCategories.getDescription(row) || `transaction ${rows.indexOf(row) + 1}`}`);
+        select.dataset.rowIndex = String(rowIndex);
+        select.setAttribute('aria-label', `Category for ${StudentFinanceCategories.getDescription(row) || `transaction ${rowIndex + 1}`}`);
         StudentFinanceCategories.CATEGORY_NAMES.forEach((category) => {
           const option = document.createElement('option');
           option.value = category;
@@ -149,6 +172,144 @@ function renderTable(fields, rows) {
   });
   tableBody.replaceChildren(fragment);
   tableWrap.hidden = false;
+}
+
+function populateMonthFilter() {
+  const previousMonth = monthFilter.value || 'all';
+  const availableMonths = StudentFinanceStats.getAvailableMonths(currentTransactions);
+  const options = [new Option('All months', 'all')];
+  availableMonths.slice().reverse().forEach((month) => options.push(new Option(formatMonth(month), month)));
+  monthFilter.replaceChildren(...options);
+  monthFilter.value = availableMonths.includes(previousMonth) ? previousMonth : 'all';
+  monthFilter.disabled = availableMonths.length === 0;
+}
+
+function formatMonth(month) {
+  const date = new Date(`${month}-01T00:00:00`);
+  return new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(date);
+}
+
+function formatAmount(amount) {
+  return Number(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function updateDashboard() {
+  if (currentTransactions.length === 0) {
+    dashboardEmpty.hidden = false;
+    dashboardContent.hidden = true;
+    destroyDashboardCharts();
+    return;
+  }
+
+  const stats = StudentFinanceStats.calculateDashboardStats(currentTransactions, monthFilter.value || 'all');
+  if (stats.transactionCount === 0) {
+    dashboardEmpty.hidden = false;
+    dashboardEmpty.textContent = 'No dated transactions are available for this month.';
+    dashboardContent.hidden = true;
+    destroyDashboardCharts();
+    return;
+  }
+
+  dashboardEmpty.hidden = true;
+  dashboardEmpty.textContent = 'Import a CSV or try the sample data to see your spending overview.';
+  dashboardContent.hidden = false;
+  document.querySelector('#total-spent').textContent = formatAmount(stats.totalSpent);
+  document.querySelector('#total-income').textContent = formatAmount(stats.totalIncome);
+  document.querySelector('#total-savings').textContent = formatAmount(stats.savings);
+  const periodLabel = stats.selectedMonth === 'all' ? 'All months' : formatMonth(stats.selectedMonth);
+  document.querySelector('#spent-period-label').textContent = periodLabel;
+  document.querySelector('#income-period-label').textContent = periodLabel;
+  document.querySelector('#savings-period-label').textContent = periodLabel;
+
+  renderMonthlyChart(stats.spendingByMonth);
+  renderCategoryChart(stats.spendingByCategory);
+  renderTopExpenses(stats.topExpenses);
+}
+
+function renderMonthlyChart(months) {
+  if (monthlyChart) monthlyChart.destroy();
+  const hasSpending = months.length > 0;
+  monthlyChartFrame.hidden = !hasSpending;
+  monthlyChartEmpty.hidden = hasSpending;
+  if (!hasSpending) {
+    monthlyChart = null;
+    return;
+  }
+
+  monthlyChart = new Chart(monthlyChartCanvas, {
+    type: 'bar',
+    data: {
+      labels: months.map((item) => formatMonth(item.month)),
+      datasets: [{
+        label: 'Spending',
+        data: months.map((item) => item.total),
+        backgroundColor: '#4f9b73',
+        borderRadius: 6,
+        maxBarThickness: 42
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false } },
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#edf1ed' } }
+      }
+    }
+  });
+}
+
+function renderCategoryChart(categories) {
+  if (categoryChart) categoryChart.destroy();
+  const hasSpending = categories.length > 0;
+  categoryChartFrame.hidden = !hasSpending;
+  categoryChartEmpty.hidden = hasSpending;
+  if (!hasSpending) {
+    categoryChart = null;
+    return;
+  }
+
+  const colors = ['#237653', '#63a77e', '#8bbd9d', '#b4d3be', '#edb95e', '#e18a68', '#8781bd', '#6c9ebf', '#a1a9a3'];
+  categoryChart = new Chart(categoryChartCanvas, {
+    type: 'doughnut',
+    data: {
+      labels: categories.map((item) => item.category),
+      datasets: [{ data: categories.map((item) => item.total), backgroundColor: colors, borderColor: '#fff', borderWidth: 3 }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '66%',
+      plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 14 } } }
+    }
+  });
+}
+
+function renderTopExpenses(expenses) {
+  topExpensesList.replaceChildren();
+  expensesEmpty.hidden = expenses.length > 0;
+  expenses.forEach((expense) => {
+    const item = document.createElement('li');
+    const details = document.createElement('span');
+    const title = document.createElement('strong');
+    const subtitle = document.createElement('small');
+    const amount = document.createElement('strong');
+    title.textContent = expense.description;
+    subtitle.textContent = `${expense.date} · ${expense.category}`;
+    amount.className = 'expense-amount';
+    amount.textContent = formatAmount(expense.amount);
+    details.append(title, subtitle);
+    item.append(details, amount);
+    topExpensesList.append(item);
+  });
+}
+
+function destroyDashboardCharts() {
+  if (monthlyChart) monthlyChart.destroy();
+  if (categoryChart) categoryChart.destroy();
+  monthlyChart = null;
+  categoryChart = null;
 }
 
 function loadMerchantCategoryOverrides() {
@@ -190,6 +351,7 @@ function applyCategoryChange(event) {
     }
   });
   renderTable(currentFields, currentTransactions);
+  updateDashboard();
 }
 
 function chooseFile() {
@@ -199,6 +361,7 @@ function chooseFile() {
 browseButton.addEventListener('click', chooseFile);
 sampleButton.addEventListener('click', trySampleData);
 tableBody.addEventListener('change', applyCategoryChange);
+monthFilter.addEventListener('change', updateDashboard);
 fileInput.addEventListener('change', () => {
   if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
   fileInput.value = '';
@@ -225,3 +388,6 @@ dropZone.addEventListener('drop', (event) => {
   dropZone.classList.remove('is-dragging');
   if (event.dataTransfer.files.length > 0) handleFile(event.dataTransfer.files[0]);
 });
+
+populateMonthFilter();
+updateDashboard();

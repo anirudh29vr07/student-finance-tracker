@@ -7,7 +7,7 @@ const CATEGORY_KEYWORDS = {
     "mcdonald's", 'kfc'
   ],
   Groceries: ['blinkit', 'lulu hypermarket', 'carrefour', 'nesto'],
-  Transport: ['mwasalat', 'taxi'],
+  Transport: ['mwasalat', 'taxi', 'bus pass'],
   Subscriptions: ['netflix', 'spotify'],
   Rent: ['rent payment'],
   Shopping: ['amazon', 'noon', 'notebook'],

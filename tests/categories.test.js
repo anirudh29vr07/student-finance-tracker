@@ -50,6 +50,7 @@ test('categorizes the added sample and common merchant keywords', () => {
   assert.equal(categorizeTransaction({ Description: 'Notebook', Amount: -4.25 }), 'Shopping');
   assert.equal(categorizeTransaction({ Description: 'Carrefour market', Amount: -20 }), 'Groceries');
   assert.equal(categorizeTransaction({ Description: 'Mwasalat bus', Amount: -2 }), 'Transport');
+  assert.equal(categorizeTransaction({ Description: 'Monthly bus pass', Amount: -8 }), 'Transport');
   assert.equal(categorizeTransaction({ Description: 'Netflix monthly plan', Amount: -10 }), 'Subscriptions');
   assert.equal(categorizeTransaction({ Description: 'Rent payment April', Amount: -200 }), 'Rent');
   assert.equal(categorizeTransaction({ Description: 'Cinema tickets', Amount: -8 }), 'Entertainment');
