@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f4">
+  <title>Student Finance Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/papaparse.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="page-header">
+      <p class="eyebrow">YOUR MONEY, MADE CLEAR</p>
+      <h1>Student Finance Tracker</h1>
+      <p class="privacy-note"><span class="privacy-icon" aria-hidden="true">●</span> Your file never leaves this device</p>
+    </header>
+
+    <section class="import-card" aria-labelledby="import-heading">
+      <div class="section-heading">
+        <div>
+          <p class="step-label">GET STARTED</p>
+          <h2 id="import-heading">Import your transactions</h2>
+        </div>
+        <span class="file-badge" aria-hidden="true">CSV</span>
+      </div>
+
+      <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Choose a CSV file or drag and drop it here">
+        <div class="upload-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M4 15.5v3A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <p class="drop-title">Drop your CSV file here</p>
+        <p class="drop-subtitle">or choose a file from your device</p>
+        <button id="browse-button" class="button-primary" type="button">Choose CSV file</button>
+        <input id="file-input" class="visually-hidden" type="file" accept=".csv,text/csv" aria-label="Choose a CSV file">
+      </div>
+      <p class="format-hint">CSV files only. Your data is processed locally in your browser.</p>
+    </section>
+
+    <section class="results-section" aria-labelledby="results-heading">
+      <div class="results-heading-row">
+        <div>
+          <p class="step-label">YOUR DATA</p>
+          <h2 id="results-heading">Transactions</h2>
+        </div>
+        <span id="row-count" class="row-count" hidden></span>
+      </div>
+
+      <div id="status" class="status-card status-empty" role="status" aria-live="polite">
+        <span id="status-icon" class="status-icon" aria-hidden="true">＋</span>
+        <div>
+          <p id="status-title" class="status-title">No file selected</p>
+          <p id="status-message" class="status-message">Choose a CSV file to see your transactions here.</p>
+        </div>
+      </div>
+
+      <div id="table-wrap" class="table-wrap" hidden>
+        <div class="table-scroll">
+          <table id="transactions-table">
+            <caption class="visually-hidden">Imported CSV data</caption>
+            <thead></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <footer>Private by design <span aria-hidden="true">·</span> Processed on this device</footer>
+  </main>
+</body>
+</html>
